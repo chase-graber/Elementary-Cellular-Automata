@@ -56,18 +56,19 @@ draw :: proc(world: ^World) {
 
 // Initialize a new world with a defined rule and random first row state
 init_world :: proc(rule: u8) -> (world: World) {
-    rl.SetWindowTitle(rl.TextFormat("Elementary Cellular Automata | Rule = %d", rule)) // Change title to properly reflect rule change
-
     world.rule = rule
     world.grid[0] = rand.uint128()
     determine_cell_states(&world) // Fill in the rest of the rows accordingly
+
+    rl.SetWindowTitle(rl.TextFormat("Elementary Cellular Automata | Rule = %d | Initial State = %d", rule, world.grid[0])) // Change title to properly reflect rule change
+
     return
 }
 
 main :: proc() {
     rl.SetTraceLogLevel(.DEBUG when ODIN_DEBUG else .WARNING)
 
-    rl.InitWindow(SCREEN_DIMENSIONS, SCREEN_DIMENSIONS, "Elementary Cellular Automata | Rule = "); defer rl.CloseWindow() // Title gets changed immediately
+    rl.InitWindow(SCREEN_DIMENSIONS, SCREEN_DIMENSIONS, "Elementary Cellular Automata | Rule = | Initial State = "); defer rl.CloseWindow() // Title gets changed immediately
     rl.SetTargetFPS(60)
 
     // World init
