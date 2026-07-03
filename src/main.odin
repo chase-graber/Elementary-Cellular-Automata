@@ -1,5 +1,6 @@
 package main
 
+import "core:math/rand"
 import rl "vendor:raylib"
 
 Vec2 :: rl.Vector2 // I don't like typing it all out
@@ -16,24 +17,19 @@ World :: struct {
 
 // Falls through each row, determining the states of all the cells based on the current ECA rule
 determine_cell_states :: proc(world: ^World) {
-	rule_bits := get_num_as_bits(world.eca_rule)
-
 	for row_idx in 1 ..< WORLD_DIMENSIONS {
-		last_row := get_num_as_bits(world.grid[row_idx - 1])
-		row := get_num_as_bits(u128(0))
+		last_row := world.grid[row_idx - 1]
+		row: u128
 
-		for i in 0 ..< len(row) {
-			pattern: u8 = 0
+		for i in 0 ..< i16(WORLD_DIMENSIONS) {
+			pattern: u8
 
-			// Theres definitely a better way of doing this but its too hot in my room for me to try to find it
-			if i != 0 do pattern |= last_row[i - 1] << 2
-			pattern |= last_row[i] << 1
-			if i != len(row) - 1 do pattern |= last_row[i + 1]
+			#unroll for j in -1 ..= i16(1) do pattern |= get_bit(last_row, i + j) << u16(j + 1)
 
-			// Set cell at row[i] to the correct state based on the ECA rule and the pattern
-			row[i] = rule_bits[pattern]
+			row |= u128(get_bit(world.eca_rule, i16(pattern))) << u16(i)
 		}
-		world.grid[row_idx] = bits_to_u128(row)
+
+		world.grid[row_idx] = row
 	}
 }
 
@@ -44,8 +40,8 @@ draw :: proc(world: ^World) {
 	// Loop through the world grid
 	for num, row in world.grid {
 		// Loop through the bits of the row
-		for bit, col in get_num_as_bits(num) {
-			if bit == 1 { 	// Only draw live cells (less draw calls)
+		for col in 0 ..< i16(WORLD_DIMENSIONS) {
+			if get_bit(num, col) == 1 { 	// Only draw live cells (less draw calls)
 				pos := Vec2{f32(col), f32(row)} * CELL_SIZE
 				rl.DrawRectangleV(pos, CELL_DIMENSIONS, rl.WHITE)
 			}
@@ -58,8 +54,7 @@ init_world :: proc(rule: u8) -> World {
 	using world: World
 
 	eca_rule = rule
-	// grid[0] = rand.uint128()
-	grid[0] = u128(1) << 64
+	grid[0] = rand.uint128()
 	determine_cell_states(&world) // Fill in the rest of the rows accordingly
 
 	rl.SetWindowTitle(
@@ -84,8 +79,7 @@ main :: proc() {
 	rl.SetTargetFPS(60)
 
 	// World init
-	world: World
-	world = init_world(22)
+	world := init_world(22)
 
 	for !rl.WindowShouldClose() {
 		if rl.IsKeyPressed(.R) do world = init_world(random_uint8()) // Reset world on key press
